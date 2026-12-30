@@ -52,7 +52,7 @@ ANNAHME, ANMELDUNG = Bremse(40, 60), Bremse(10, 300)
 
 # --- Anmeldung: der Keks traegt nur ein Ablaufdatum und eine Unterschrift. Ein neues Passwort macht alle alten Kekse ungueltig.
 def passwort():
-    p = os.environ.get('AUSWERTUNG_PASSWORT', '')
+    p = os.environ.get('AUSWERTUNG_PASSWORT', '').strip()
     return p if len(p) >= KURZ else None
 
 
@@ -71,7 +71,8 @@ main { width: min(360px, 100%); padding: 26px 24px; border: 1px solid light-dark
 input { width: 100%; padding: 11px 12px; border: 1px solid light-dark(#8f86b3, #6d62a8); border-radius: 9px; background: light-dark(#fff, #0e0a20); color: inherit; font: inherit; } button { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 9px; background: #5a3fd0; color: #fff; font: inherit; font-weight: 650; cursor: pointer; } :focus-visible { outline: 2px solid light-dark(#6a4ce2, #9887ef); outline-offset: 2px; }
 </style></head><body><main><h1>Auswertung</h1>INHALT</main></body></html>"""
 FORMULAR = '<form method="post" action="/anmelden"><label for="p">Passwort</label><input id="p" name="passwort" type="password" autocomplete="current-password" required autofocus><button>Öffnen</button></form>'
-FEHLT = f'<p>Es fehlt noch ein Passwort. Lege bei Vercel unter Settings, Environment Variables die Variable <b>AUSWERTUNG_PASSWORT</b> an, mit mindestens {KURZ} Zeichen, und lade die Seite danach neu hoch.</p>'
+FEHLT = '<p>Das Passwort ist hier noch nicht angekommen. Prüfe bei Vercel unter Settings, Environment Variables, ob dort genau <b>AUSWERTUNG_PASSWORT</b> steht und für diese Umgebung (%s) gilt. Danach muss die Seite neu gebaut werden.</p>'
+ZU_KURZ = f'<p>Das Passwort ist angekommen, hat aber weniger als {KURZ} Zeichen. Nimm bei Vercel ein längeres und lass die Seite danach neu bauen.</p>'
 
 
 class handler(BaseHTTPRequestHandler):
@@ -85,7 +86,7 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(inhalt)
 
     def formular(self, status, meldung=''):
-        inhalt = (f'<p class="fehler" role="alert">{meldung}</p>' if meldung else '') + FORMULAR if passwort() else FEHLT
+        inhalt = (f'<p class="fehler" role="alert">{meldung}</p>' if meldung else '') + FORMULAR if passwort() else ZU_KURZ if os.environ.get('AUSWERTUNG_PASSWORT', '').strip() else FEHLT % {'production': 'Production', 'preview': 'Preview'}.get(os.environ.get('VERCEL_ENV'), 'Production und Preview')
         self.antworte(status, ANMELDEN.replace('INHALT', inhalt).encode(), 'text/html; charset=utf-8', Content_Security_Policy="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 
     def wohin(self):
@@ -156,7 +157,7 @@ class handler(BaseHTTPRequestHandler):
             return self.formular(503)
         if not ANMELDUNG.frei():
             return self.formular(429, 'Zu viele Versuche. Warte ein paar Minuten.')
-        eingabe = parse_qs(roh.decode('utf-8', 'replace')).get('passwort', [''])[0]
+        eingabe = parse_qs(roh.decode('utf-8', 'replace')).get('passwort', [''])[0].strip()
         if not hmac.compare_digest(hashlib.sha256(eingabe.encode()).digest(), hashlib.sha256(p.encode()).digest()):
             time.sleep(0.8)
             return self.formular(401, 'Das Passwort stimmt nicht.')
