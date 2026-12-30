@@ -20,9 +20,16 @@ SCHLOSS = threading.Lock()
 
 
 @functools.cache
-def speicher():
+def _speicher():
     from vercel.blob import sync as blob
     return Speicher(blob)
+
+
+def speicher(kopf):
+    """Den Zugang zum Speicher schickt Vercel bei jeder Anfrage in einer Kopfzeile mit. Die Bibliothek findet ihn nur, wenn man ihr die Kopfzeilen gibt."""
+    from vercel.headers import set_headers
+    set_headers(dict(kopf.items()))
+    return _speicher()
 
 
 class Bremse:
@@ -112,7 +119,7 @@ class handler(BaseHTTPRequestHandler):
             return self.antworte(200, (LOGIK / 'auswertung.html').read_bytes(), 'text/html; charset=utf-8', Content_Security_Policy=protokoll.RICHTLINIE)
         jetzt, mit_test, endung = int(time.time() * 1000), 'test' in q, name.rsplit('.', 1)[1]
         try:
-            alle, bis = speicher().lies()
+            alle, bis = speicher(self.headers).lies()
         except Exception as f:
             return self.speicher_fehlt(f)
         if endung == 'json':
@@ -138,7 +145,7 @@ class handler(BaseHTTPRequestHandler):
             return self.antworte(429)  # die Website behaelt die Ereignisse und versucht es spaeter noch einmal
         try:
             if gut:
-                speicher().lege_ab(gut)
+                speicher(self.headers).lege_ab(gut)
         except Exception as f:
             return self.speicher_fehlt(f)
         self.antworte(204)
@@ -166,7 +173,7 @@ class handler(BaseHTTPRequestHandler):
         if not re.fullmatch(r'\d{13}', bis):
             return self.antworte(400)
         try:
-            speicher().merke_gesehen(min(int(bis), int(time.time() * 1000)))
+            speicher(self.headers).merke_gesehen(min(int(bis), int(time.time() * 1000)))
         except Exception as f:
             return self.speicher_fehlt(f)
         self.antworte(204)
