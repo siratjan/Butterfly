@@ -101,10 +101,11 @@ class handler(BaseHTTPRequestHandler):
 
     def von_hier(self):
         """Nur die eigene Website darf etwas schicken."""
-        herkunft = self.headers.get('Origin')
-        if herkunft:
-            return urlsplit(herkunft).netloc in (self.headers.get('Host'), self.headers.get('X-Forwarded-Host'))
-        return self.headers.get('Sec-Fetch-Site') == 'same-origin'
+        von = self.headers.get('Sec-Fetch-Site')  # setzt der Browser selbst, eine fremde Seite kann es nicht faelschen
+        if von:
+            return von == 'same-origin'
+        herkunft = self.headers.get('Origin')  # aeltere Browser. Auf Origin allein ist kein Verlass: bei Formularen steht dort manchmal nur "null"
+        return bool(herkunft) and urlsplit(herkunft).netloc in (self.headers.get('Host'), self.headers.get('X-Forwarded-Host'))
 
     def koerper(self, hoechstens):
         lang = self.headers.get('Content-Length', '')
