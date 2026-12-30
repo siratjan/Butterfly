@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "regions": ["fra1"],
+  "functions": { "api/timeless.py": { "maxDuration": 20, "excludeFiles": "public/**" } },
+  "rewrites": [
+    { "source": "/protokoll", "destination": "/api/timeless?weg=protokoll" },
+    { "source": "/auswertung", "destination": "/api/timeless?weg=auswertung" },
+    { "source": "/auswertung.json", "destination": "/api/timeless?weg=auswertung.json" },
+    { "source": "/auswertung.csv", "destination": "/api/timeless?weg=auswertung.csv" },
+    { "source": "/auswertung.xlsx", "destination": "/api/timeless?weg=auswertung.xlsx" },
+    { "source": "/gesehen", "destination": "/api/timeless?weg=gesehen" },
+    { "source": "/anmelden", "destination": "/api/timeless?weg=anmelden" },
+    { "source": "/abmelden", "destination": "/api/timeless?weg=abmelden" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "no-referrer" }
+    ] },
+    { "source": "/(video|schrift)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+  ]
+}

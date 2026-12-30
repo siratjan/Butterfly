@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auswertung</title>
+<!-- Die Auswertung. Der Server liest diese Datei bei jedem Aufruf neu, Aenderungen brauchen also keinen Neustart. Daten: /auswertung.json -->
+<style>
+:root {
+  color-scheme: light dark;
+  --grund: light-dark(#f6f4fb, #0e0a20); --karte: light-dark(#ffffff, #171230); --schrift: light-dark(#1b1633, #ece8fb); --leise: light-dark(#5f587b, #a9a1cb);
+  --gitter: light-dark(#e6e2f1, #2b2450); --achse: light-dark(#c3bcd8, #4a4180); --rand: light-dark(#dfdaee, #2f2857);
+  --lila: light-dark(#6a4ce2, #9887ef); --hell: light-dark(#a897f0, #5a4ca6); --knopf: #5a3fd0; --spur: light-dark(#ece8fa, #251e49);
+  --gut: #0aac23; --falsch: #dc3c3d; --gutschrift: light-dark(#006c10, #6fdc80); --falschschrift: light-dark(#a3302c, #ff9d92); --neu: #f0a500; --neugrund: light-dark(#fff6da, #33290f);
+}
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--grund); color: var(--schrift); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px clamp(14px, 3vw, 36px) 72px; display: grid; gap: 18px; }
+main > *, #inhalt > * { min-width: 0; }
+h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; } h2 { margin: 18px 0 0; font-size: 20px; } h2 .marke { vertical-align: 3px; } h3 { margin: 0; font-size: 16px; }
+p { margin: 0; } .leise { color: var(--leise); } button, a { font: inherit; }
+:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+.kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px 24px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.taste { padding: 8px 14px; border: 1px solid var(--rand); border-radius: 9px; background: var(--karte); color: inherit; text-decoration: none; font-weight: 600; cursor: pointer; } .taste:hover { border-color: var(--lila); }
+.taste.haupt { background: var(--knopf); border-color: var(--knopf); color: #fff; } .taste.haupt:hover { filter: brightness(1.12); } .taste[aria-pressed=true] { border-color: var(--lila); background: var(--spur); }
+.stand { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border: 1px solid var(--neu); border-radius: 12px; background: var(--neugrund); font-weight: 600; }
+.stand button { padding: 8px 14px; border: 0; border-radius: 8px; background: var(--neu); color: #1b1200; font-weight: 700; cursor: pointer; }
+.marke { display: inline-block; padding: 1px 7px; border-radius: 99px; background: var(--neu); color: #1b1200; font-size: 11px; font-weight: 700; letter-spacing: .02em; } .marke.test { background: var(--spur); color: var(--leise); }
+.karte { background: var(--karte); border: 1px solid var(--rand); border-radius: 14px; padding: 18px 20px; } .karte > h3 + p { margin-top: 2px; font-size: 14px; }
+
+/* Insgesamt */
+.zahlen { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.7fr) repeat(2, minmax(0, 1fr)); } .zahl { display: grid; align-content: start; gap: 2px; }
+.zahl b { font-size: 30px; line-height: 1.15; font-weight: 650; letter-spacing: -.015em; } .zahl span { color: var(--leise); font-size: 14px; }
+.acht { grid-row: span 2; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 30px; } .acht svg { width: 210px; height: auto; flex: none; overflow: visible; } .acht b { display: block; font-size: 48px; line-height: 1.05; font-weight: 650; letter-spacing: -.02em; }
+.acht div { flex: 1 1 190px; }
+
+/* Aufrufe */
+.neben { display: grid; gap: 18px; } .neben > * { min-width: 0; }
+.aufrufe { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.aufruf { width: 100%; display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(0, 3fr) auto; align-items: center; gap: 10px 18px; padding: 10px 12px; text-align: left; color: inherit; background: none; border: 1px solid var(--rand); border-radius: 11px; cursor: pointer; }
+.aufruf:hover { border-color: var(--lila); } .aufruf[aria-pressed=true] { border-color: var(--lila); box-shadow: inset 0 0 0 1px var(--lila); background: light-dark(#faf8ff, #1c1639); }
+.aufruf .wann { display: grid; gap: 1px; } .aufruf .wann b { font-weight: 650; } .aufruf .wann span:last-child { font-size: 13px; }
+.stufen { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.stufe { --f: color-mix(in oklab, #6a4ce2 var(--p, 0%), var(--karte)); display: grid; padding: 5px 8px; min-height: 44px; align-content: center; background: var(--f); font-size: 12px; line-height: 1.3; } .stufe:first-child { border-radius: 7px 0 0 7px; } .stufe:last-child { border-radius: 0 7px 7px 0; }
+.stufe b { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; } .stufe span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; } .stufe.voll { color: #fff; } .stufe.leer { background: var(--spur); color: var(--leise); } .stufe.leer b { font-weight: 500; font-size: 13px; }
+.summe { text-align: right; min-width: 74px; font-variant-numeric: tabular-nums; } .summe b { display: block; font-size: 17px; } .summe span { font-size: 13px; }
+.mehr { margin-top: 10px; }
+
+/* Ein Aufruf */
+.legende { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 8px; font-size: 13px; color: var(--leise); } .legende span { display: inline-flex; align-items: center; gap: 6px; } .legende i { width: 14px; height: 10px; border-radius: 3px; }
+svg.bild { display: block; width: 100%; overflow: visible; } svg.bild text { fill: var(--leise); font-size: 12px; font-variant-numeric: tabular-nums; } svg.bild text.name { fill: var(--schrift); font-size: 13px; } svg.bild text.name.fern { fill: var(--leise); }
+.fass { cursor: default; outline: none; } .fass:hover .hebt, .fass:focus-visible .hebt { filter: brightness(1.18); } .fass:focus-visible .ring { stroke: var(--schrift); }
+.aufgaben { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 18px; }
+.aufgabe { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 6px 16px; } .aufgabe { grid-template-rows: auto 1fr; } .aufgabe .titel { grid-row: 1 / span 2; display: grid; align-content: start; } .aufgabe .titel span { font-size: 13px; color: var(--leise); }
+.balken { display: flex; align-items: center; gap: 8px; min-height: 22px; border-left: 1px solid var(--achse); font-variant-numeric: tabular-nums; font-weight: 600; } .balken i { flex: none; height: 14px; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--lila); width: calc((100% - 62px) * var(--w)); } .balken i.offen { background: var(--hell); } .balken:hover i { filter: brightness(1.15); }
+.schwer { list-style: none; margin: 12px 0 0; padding: 0; } .schwer li { display: grid; grid-template-columns: 142px minmax(0, 1fr); align-items: center; gap: 12px; font-size: 14px; } .schwer .balken { min-height: 28px; } .schwer .balken i { width: calc((100% - 34px) * var(--w)); height: 12px; }
+.antworten { grid-column: 2; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.antwort { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 4px 10px 4px 6px; border: 1px solid var(--rand); border-radius: 9px; font-size: 14px; } .antwort svg { flex: none; } .antwort > span { overflow-wrap: anywhere; } .antwort time { color: var(--leise); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; } .antwort.neu { border-color: var(--neu); background: var(--neugrund); } .antwort.hinweis { border-style: none; color: var(--leise); }
+.ablauf { max-height: 640px; overflow: auto; margin: 12px -8px 0 0; padding-right: 8px; } .ablauf h4 { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 4px; padding: 5px 9px; border-radius: 7px; background: var(--spur); font-size: 14px; } .ablauf section:first-child h4 { margin-top: 0; } .ablauf h4 span { color: var(--leise); font-weight: 500; font-variant-numeric: tabular-nums; }
+.ablauf ol { list-style: none; margin: 0; padding: 0; } .ablauf li { position: relative; display: grid; grid-template-columns: 62px 18px minmax(0, 1fr); gap: 8px; padding: 5px 6px; border-radius: 7px; font-size: 14px; } .ablauf li > svg { margin-top: 2px; position: relative; } .ablauf li > time { color: var(--leise); font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.ablauf li:not(:last-child)::before { content: ""; position: absolute; left: 84px; top: 25px; bottom: -5px; width: 1px; background: var(--gitter); } .ablauf li.neu { background: var(--neugrund); } .ablauf li small { display: block; color: var(--leise); font-size: 13px; } .ablauf li span { overflow-wrap: anywhere; }
+
+/* Tabellen */
+details.karte > summary { cursor: pointer; font-weight: 650; } details h3 { margin: 20px 0 8px; }
+.rahmen { overflow: auto; max-height: 60vh; border: 1px solid var(--rand); border-radius: 10px; } table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; } th, td { padding: 6px 11px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--gitter); } th { position: sticky; top: 0; background: var(--spur); font-size: 13px; } td { white-space: nowrap; } td.lang { white-space: normal; min-width: 24ch; } tr:last-child td { border-bottom: 0; } tr.neu td { background: var(--neugrund); } td.gut { color: var(--gutschrift); font-weight: 600; } td.falsch { color: var(--falschschrift); font-weight: 600; }
+
+#tipp { position: fixed; z-index: 9; left: 0; top: 0; max-width: min(300px, 90vw); padding: 8px 11px; border-radius: 9px; background: light-dark(#1b1633, #f3f0ff); color: light-dark(#fff, #1b1633); font-size: 13px; line-height: 1.4; pointer-events: none; opacity: 0; transition: opacity .1s; overflow-wrap: anywhere; } #tipp.da { opacity: 1; } #tipp b { display: block; font-size: 14px; }
+@media (min-width: 1060px) { .neben.zwei { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: start; } .neben.gleich { align-items: stretch; } .gleich .mitlauf { display: flex; flex-direction: column; } .gleich .ablauf { flex: 1 1 0; min-height: 440px; max-height: none; } }
+@media (max-width: 760px) {
+  .zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); } .acht { grid-column: 1 / -1; } .aufruf { grid-template-columns: minmax(0, 1fr) auto; } .aufruf .stufen { grid-column: 1 / -1; grid-row: 2; } .stufe { padding: 5px 6px; } .stufe b { font-size: 13px; } .stufe.leer b { font-size: 12px; }
+  .aufgabe { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .aufgabe .titel { grid-row: auto; } .antworten { grid-column: 1; } .karte { padding: 15px 14px; } .acht b { font-size: 40px; } .acht svg { width: 170px; }
+}
+@media (prefers-reduced-motion: reduce) { #tipp { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="kopf">
+    <div><h1>Auswertung</h1><p class="leise" id="zuletzt" role="status">Wird geladen …</p></div>
+    <nav><a class="taste haupt" id="excel">Excel-Datei</a><a class="taste" id="csv">CSV-Datei</a><button class="taste" id="test" type="button" aria-pressed="false">Testläufe zeigen</button><button class="taste" id="abmelden" type="button" hidden>Abmelden</button></nav>
+  </header>
+  <div id="stand"></div>
+  <div id="inhalt" style="display: contents"></div>
+</main>
+<div id="tipp" role="tooltip"></div>
+<script>
+'use strict';
+const ORTE = { 1: 'See', 2: 'Bahnhof', 3: 'Flohmarkt', 4: 'Tretboot', 5: 'Teich' }, GETIPPT = new Set(['Datum', 'Lied']); // nur hier wird etwas eingetippt
+const $ = q => document.querySelector(q), SVG = 'http://www.w3.org/2000/svg';
+
+// Alles, was aus dem Protokoll kommt, geht nur als Text in die Seite, nie als HTML
+function baue(e, mehr, kinder) {
+  for (const [k, w] of Object.entries(mehr || {})) { if (w === null || w === undefined || w === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), w); else if (k === 'stil') for (const [a, b] of Object.entries(w)) e.style.setProperty(a, b); else e.setAttribute(k, w === true ? '' : w); }
+  e.append(...kinder.flat(3).filter(k => k !== null && k !== undefined && k !== false).map(k => k instanceof Node ? k : String(k))); return e;
+}
+const h = (art, mehr, ...k) => baue(document.createElement(art), mehr, k), s = (art, mehr, ...k) => baue(document.createElementNS(SVG, art), mehr, k);
+
+const zwei = n => String(n).padStart(2, '0');
+const dauer = x => { const t = Math.round(x); return t >= 3600 ? `${Math.floor(t / 3600)}:${zwei(Math.floor(t / 60) % 60)}:${zwei(t % 60)}` : `${Math.floor(t / 60)}:${zwei(t % 60)}`; };
+const form = o => { const f = new Intl.DateTimeFormat('de-DE', o); return z => f.format(z); };
+const uhr = form({ hour: '2-digit', minute: '2-digit' }), genau = form({ hour: '2-digit', minute: '2-digit', second: '2-digit' }), kurz = form({ weekday: 'short', day: '2-digit', month: '2-digit' }), voll = form({ weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }), datum = form({ day: '2-digit', month: '2-digit', year: 'numeric' });
+const tagVon = z => new Date(z).setHours(0, 0, 0, 0);
+function tag(z) { const n = Math.round((tagVon(Date.now()) - tagVon(z)) / 864e5); return n === 0 ? 'heute' : n === 1 ? 'gestern' : kurz(z); }
+function vorher(z) { const m = Math.floor((Date.now() - z) / 6e4); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.floor(m / 60)} Std.` : `vor ${Math.floor(m / 1440)} ${m < 2880 ? 'Tag' : 'Tagen'}`; }
+const mal = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+const summe = (l, f) => l.reduce((a, x) => a + f(x), 0);
+
+// --- Zeichen: jede Bedeutung hat eine eigene Form, nicht nur eine Farbe
+const FORMEN = {
+  gut: () => [s('circle', { r: 8, fill: 'var(--gut)' }), strich('M-3.6 .3L-1 2.9 3.8-2.6', '#fff')],
+  falsch: () => [s('rect', { x: -7.5, y: -7.5, width: 15, height: 15, rx: 4, fill: 'var(--falsch)' }), strich('M-3-3L3 3M3-3L-3 3', '#fff')],
+  hinweis: () => [s('path', { d: 'M0-8L8 0 0 8-8 0Z', fill: 'var(--leise)', stroke: 'var(--leise)', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }), strich('M0-.6V3.6M0-3.7v.01', 'var(--karte)')],
+  weiter: () => [strich('M-5-4.5L-.5 0-5 4.5M1-4.5L5.5 0 1 4.5', 'var(--leise)')],
+  pause: () => [strich('M-2.6-4V4M2.6-4V4', 'var(--leise)', 2.6)],
+  punkt: () => [s('circle', { r: 3.5, fill: 'var(--achse)' })],
+};
+const strich = (d, farbe, dick = 2) => s('path', { d, fill: 'none', stroke: farbe, 'stroke-width': dick, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+const zeichen = art => s('svg', { width: 18, height: 18, viewBox: '-9 -9 18 18', 'aria-hidden': 'true' }, FORMEN[art]());
+
+// --- Hinweisfenster beim Draufzeigen und beim Durchgehen mit der Tastatur
+const tipp = $('#tipp');
+function tippBei(x, y) { const b = tipp.offsetWidth, t = tipp.offsetHeight; tipp.style.transform = `translate(${Math.max(6, Math.min(innerWidth - b - 6, x - b / 2))}px, ${y - t - 14 < 6 ? y + 18 : y - t - 14}px)`; }
+function mitTipp(e, gross, ...klein) {
+  if (e instanceof SVGElement && !e.hasAttribute('tabindex')) e.setAttribute('tabindex', -1); // sonst haelt die Tabulatortaste bei jedem Balken
+  const fuelle = () => { tipp.replaceChildren(h('b', null, gross), ...klein.filter(Boolean).map(z => h('div', null, z))); tipp.classList.add('da'); }, weg = () => tipp.classList.remove('da');
+  e.addEventListener('pointerenter', a => { fuelle(); tippBei(a.clientX, a.clientY); }); e.addEventListener('pointermove', a => tippBei(a.clientX, a.clientY)); e.addEventListener('pointerleave', weg);
+  e.addEventListener('focus', () => { if (!e.matches(':focus-visible')) return; fuelle(); const r = e.getBoundingClientRect(); tippBei(r.left + r.width / 2, r.top); }); e.addEventListener('blur', weg); return e;
+}
+
+// --- Aus den Ereignissen eines Aufrufs das machen, was die Diagramme brauchen
+function aufruf(es) {
+  const a = es[0], z = es.at(-1), da = w => es.find(e => e.was === w), l = { es, lauf: a.lauf, seite: a.seite, ab: a.zeit, bis: z.zeit, geraet: a.geraet, art: a.art, test: a.test, neu: es.some(e => e.neu), dauer: Math.max(0, ...es.map(e => e.gesamt ?? 0)) };
+  l.falsch = es.filter(e => e.was === 'Versuch' && e.richtig === false).length; l.hinweise = es.filter(e => e.was === 'Hinweis gezeigt').length; l.ende = da('Ende erreicht');
+  l.teils = l.neu && es.some(e => !e.neu); // nur dann einzelne Zeilen hervorheben, sonst waere alles orange
+  l.level = Object.keys(ORTE).map(Number).map(n => {
+    const hier = es.filter(e => e.level === n), fertig = hier.find(e => e.was === 'Level gelöst'), weg = hier.find(e => e.was === 'Level übersprungen');
+    const ab = hier.find(e => e.was === 'Level begonnen'), danach = es.find(e => e.was === 'Level begonnen' && e.level > n) || (n === 5 ? l.ende : null);
+    return { n, stand: fertig ? 'gelöst' : weg ? 'übersprungen' : hier.length ? 'offen' : null, zeit: fertig?.levelZeit ?? null, ab: ab?.gesamt ?? null, bis: danach?.gesamt ?? hier.at(-1)?.gesamt ?? null };
+  });
+  l.aufgaben = [...new Set(es.filter(e => e.aufgabe).map(e => e.aufgabe))].map(name => {
+    const hier = es.filter(e => e.aufgabe === name), versuche = hier.filter(e => e.was === 'Versuch'), gut = versuche.find(e => e.richtig), weg = hier.find(e => e.was === 'Level übersprungen');
+    const zuletzt = gut || weg || hier.at(-1), n = hier[0].level;
+    return { name, n, ab: hier[0], bis: zuletzt, zeit: zuletzt.aufgabeZeit ?? 0, stand: gut ? 'gelöst' : weg ? 'übersprungen' : 'offen', versuche: versuche.length, eintraege: hier.filter(e => e.was === 'Versuch' || e.was === 'Hinweis gezeigt') };
+  });
+  const auf = es.findIndex(e => e.was === 'Video geöffnet');
+  l.video = auf < 0 ? null : { ab: es[auf], zu: es.slice(auf).find(e => e.was.startsWith('Video g') && e.was !== 'Video geöffnet') || null, ganz: !!da('Video ganz gesehen') };
+  l.film = !l.video ? null : l.video.ganz ? 'ganz gesehen' : es.findLast(e => e.was === 'Video geschlossen')?.eingabe?.replace('bei', 'bis') || 'geöffnet';
+  l.pausen = es.flatMap((e, i) => { if (e.was !== 'Seite verlassen' || e.gesamt === null) return []; const zurueck = es.slice(i).find(x => x.was === 'Zurück auf der Seite'); return [{ bei: e, lang: zurueck ? (zurueck.zeit - e.zeit) / 1000 : null }]; });
+  return l;
+}
+
+// --- Insgesamt
+function acht(geloest) {
+  const punkte = Array.from({ length: 121 }, (_, i) => { const t = i / 120 * 2 * Math.PI + Math.PI / 2, n = 1 + Math.sin(t) ** 2; return `${(96 * Math.cos(t) / n).toFixed(1)} ${(100 * Math.sin(t) * Math.cos(t) / n).toFixed(1)}`; }), d = 'M' + punkte.join('L');
+  const bogen = (i, farbe) => s('path', { d, pathLength: 100, fill: 'none', stroke: farbe, 'stroke-width': 9, 'stroke-dasharray': '17.4 82.6', 'stroke-dashoffset': -(i * 20 + 1.3) });
+  return s('svg', { viewBox: '-104 -44 208 88', role: 'img', 'aria-label': 'Gelöst: ' + ([...geloest].map(n => ORTE[n]).join(', ') || 'noch nichts') }, Object.keys(ORTE).map((n, i) => mitTipp(bogen(i, geloest.has(+n) ? 'var(--lila)' : 'var(--spur)'), ORTE[n], geloest.has(+n) ? 'gelöst' : 'noch nicht gelöst')));
+}
+function insgesamt(laeufe) {
+  const geloest = new Set(laeufe.flatMap(l => l.level.filter(x => x.stand === 'gelöst').map(x => x.n))), zahl = (name, wert, klein) => h('div', { class: 'karte zahl' }, h('span', null, name), h('b', null, wert), klein && h('span', null, klein));
+  const falsch = summe(laeufe, l => l.falsch), meist = fehler()[0], ende = laeufe.filter(l => l.ende).length, filme = laeufe.filter(l => l.film), film = filme.find(l => l.video.ganz) || filme[0], fehlt = Object.keys(ORTE).filter(n => !geloest.has(+n)).map(n => ORTE[n]);
+  return h('section', { class: 'zahlen', 'aria-label': 'Insgesamt' },
+    h('div', { class: 'karte acht' }, acht(geloest), h('div', null, h('b', null, `${geloest.size} von 5`), h('p', null, 'Leveln gelöst'), h('p', { class: 'leise' }, ende ? `${mal(ende, 'Mal', 'Mal')} bis zum Ende gekommen` : fehlt.length ? `Fehlt noch: ${fehlt.join(', ')}` : 'Bis zum Ende ist noch kein Durchgang gekommen'))),
+    zahl('Aufrufe', laeufe.length, `an ${mal(new Set(laeufe.map(l => tagVon(l.ab))).size, 'Tag', 'verschiedenen Tagen')}`), zahl('Zeit auf der Seite', dauer(summe(laeufe, l => l.dauer)), 'nur solange sie zu sehen war'),
+    zahl('Falsche Versuche', falsch, meist ? `die meisten bei: ${meist.name}` : 'bisher keiner'), zahl('Video', film ? film.film : 'noch nicht', film ? `${tag(film.video.ab.zeit)} um ${uhr(film.video.ab.zeit)} Uhr` : 'kommt nach dem Finale'));
+}
+
+// --- Aufrufe: Liste zum Auswaehlen, je dunkler ein Level, desto laenger hat es gedauert
+let gewaehlt = null, alleZeigen = false, laeufe = [];
+function liste() {
+  const laengste = Math.max(1, ...laeufe.flatMap(l => l.level.map(x => x.zeit ?? 0))), zeige = alleZeigen ? laeufe : laeufe.slice(0, 6);
+  const stufe = x => { const p = x.zeit === null ? 0 : 16 + 84 * Math.sqrt(x.zeit / laengste); return mitTipp(h('span', { class: 'stufe' + (x.zeit === null ? ' leer' : p > 78 ? ' voll' : ''), stil: { '--p': `${p}%` } }, h('span', null, ORTE[x.n]), h('b', null, x.zeit !== null ? dauer(x.zeit) : x.stand === 'übersprungen' ? 'geskippt' : x.stand || '–')), ORTE[x.n], x.zeit !== null ? `gelöst in ${dauer(x.zeit)}` : x.stand || 'nicht erreicht'); };
+  return h('section', { class: 'karte' }, h('h3', null, 'Aufrufe'), h('p', { class: 'leise' }, 'Zeit bis zur Lösung je Level. Je kräftiger die Farbe, desto länger. Klick einen Aufruf an, dann siehst du ihn unten genau.'),
+    h('ul', { class: 'aufrufe' }, zeige.map(l => h('li', null, h('button', { class: 'aufruf', type: 'button', 'data-lauf': l.lauf, 'aria-pressed': String(l.lauf === wahl().lauf), onclick: () => waehle(l.lauf) },
+      h('span', { class: 'wann' }, h('span', null, h('b', null, `Aufruf ${l.seite}`), ' ', l.neu && h('span', { class: 'marke' }, 'NEU'), l.test && [' ', h('span', { class: 'marke test' }, 'Test')]), h('span', { class: 'leise' }, `${tag(l.ab)}, ${uhr(l.ab)} Uhr · ${l.art || 'Gerät'} ${l.geraet}`)),
+      h('span', { class: 'stufen' }, l.level.map(stufe)), h('span', { class: 'summe' }, h('b', null, l.dauer ? dauer(l.dauer) : '–'), h('span', { class: 'leise' }, l.dauer ? `${l.falsch} falsch` : 'nur geöffnet')))))),
+    laeufe.length > 6 && h('button', { class: 'taste mehr', type: 'button', onclick: () => { alleZeigen = !alleZeigen; zeichne(); } }, alleZeigen ? 'Nur die letzten 6 zeigen' : `Alle ${laeufe.length} Aufrufe zeigen`));
+}
+const wahl = () => laeufe.find(l => l.lauf === gewaehlt) || laeufe[0];
+function waehle(lauf) { gewaehlt = lauf; const y = scrollY; zeichne(); scrollTo(0, y); }
+
+// --- Was am schwersten fiel: falsche Versuche je Aufgabe, ueber alle Aufrufe
+function fehler() {
+  const m = new Map(); for (const l of laeufe) for (const a of l.aufgaben) { const n = a.eintraege.filter(e => e.richtig === false).length, o = m.get(a.name) || { name: a.name, ort: ORTE[a.n], n: 0, in: 0 }; if (n) { o.n += n; o.in++; m.set(a.name, o); } }
+  return [...m.values()].sort((a, b) => b.n - a.n);
+}
+function schwer() {
+  const f = fehler(); if (!f.length) return null;
+  return h('section', { class: 'karte' }, h('h3', null, 'Was am schwersten fiel'), h('p', { class: 'leise' }, 'Falsche Versuche aus allen Aufrufen zusammen'),
+    h('ul', { class: 'schwer' }, f.map(x => h('li', null, h('span', null, x.name), mitTipp(h('div', { class: 'balken' }, h('i', { stil: { '--w': x.n / f[0].n } }), x.n), `${mal(x.n, 'falscher Versuch', 'falsche Versuche')}`, `${x.name}, ${x.ort}`, `in ${mal(x.in, 'Aufruf', 'Aufrufen')}`)))));
+}
+
+// --- Uhrzeiten: ein Punkt je Aufruf, eine Zeile je Tag
+function uhrzeiten() {
+  const tage = [...new Set(laeufe.map(l => tagVon(l.ab)))].slice(0, 10), kasten = h('div', { stil: { 'margin-top': '12px' } });
+  return h('section', { class: 'karte' }, h('h3', null, 'Uhrzeiten'), h('p', { class: 'leise' }, tage.length === 10 ? 'Wann die Seite offen war, die letzten 10 Tage mit Aufrufen' : 'Wann die Seite offen war'), nachBreite(kasten, B => {
+    const links = 70, rechts = 12, hoch = 30, x = std => links + (B - links - rechts) * std / 24, unten = tage.length * hoch + 4, stunde = z => { const d = new Date(z); return d.getHours() + d.getMinutes() / 60; };
+    return s('svg', { class: 'bild', height: unten + 24, viewBox: `0 0 ${B} ${unten + 24}`, role: 'group', 'aria-label': 'Uhrzeiten der Aufrufe' }, [0, 6, 12, 18, 24].map(t => [s('line', { x1: x(t), x2: x(t), y1: 0, y2: unten, stroke: 'var(--gitter)' }), s('text', { x: x(t), y: unten + 18, 'text-anchor': t === 24 ? 'end' : 'middle' }, t === 24 ? '24 Uhr' : t)]),
+      tage.map((t, i) => s('text', { class: 'name', x: 0, y: i * hoch + hoch / 2 + 5 }, tag(t))),
+      laeufe.filter(l => tage.includes(tagVon(l.ab))).sort((a, b) => (a === wahl()) - (b === wahl())).map(l => { const y = tage.indexOf(tagVon(l.ab)) * hoch + hoch / 2, a = x(stunde(l.ab)), e = tagVon(l.bis) === tagVon(l.ab) ? x(stunde(l.bis)) : x(24);
+        return mitTipp(s('g', { class: 'fass', stil: { cursor: 'pointer' }, onclick: () => waehle(l.lauf) }, s('rect', { x: a - 12, y: y - 12, width: e - a + 24, height: 24, fill: 'transparent' }), s('rect', { class: 'hebt ring', x: a - 6, y: y - 6, width: e - a + 12, height: 12, rx: 6, fill: l === wahl() ? 'var(--lila)' : 'var(--hell)', stroke: 'var(--karte)', 'stroke-width': 2 })), `Aufruf ${l.seite}`, `${uhr(l.ab)} bis ${uhr(l.bis)} Uhr`, `${dauer(l.dauer)} auf der Seite`); }));
+  }));
+}
+
+// Ein Bild, das sich der Breite anpasst, ohne die Schrift zu verzerren
+const waechter = new ResizeObserver(l => { for (const e of l) { const b = Math.floor(e.contentRect.width); if (b && e.target.breite !== b) { e.target.breite = b; e.target.replaceChildren(e.target.male(b)); } } });
+function nachBreite(kasten, male) { kasten.male = male; waechter.observe(kasten); return kasten; }
+
+// --- Zeitstrahl
+function zeitstrahl(l) {
+  const spuren = l.level.map(x => {
+    const teile = []; if (x.ab === null) return { name: ORTE[x.n], teile, marken: [] }; let t = x.ab;
+    for (const a of l.aufgaben.filter(a => a.n === x.n && a.ab.gesamt !== null)) { if (a.ab.gesamt > t) teile.push({ ab: t, bis: a.ab.gesamt }); teile.push({ ab: a.ab.gesamt, bis: a.bis.gesamt, aufgabe: a }); t = a.bis.gesamt; }
+    if (x.bis > t) teile.push({ ab: t, bis: x.bis });
+    const marken = l.es.filter(e => e.level === x.n && e.gesamt !== null).flatMap(e => e.was === 'Versuch' ? [{ e, art: e.richtig ? 'gut' : 'falsch' }] : e.was === 'Hinweis gezeigt' ? [{ e, art: 'hinweis' }] : e.was === 'Level übersprungen' ? [{ e, art: 'weiter' }] : []);
+    return { name: ORTE[x.n], teile, marken };
+  });
+  if (l.video) spuren.push({ name: 'Video', teile: [{ ab: l.video.ab.gesamt, bis: l.video.zu?.gesamt ?? l.dauer, video: true }], marken: [] });
+  const arten = new Set(spuren.flatMap(p => p.marken.map(m => m.art))), kasten = h('div'), eintrag = (was, bild) => h('span', null, bild, was), farbe = f => h('i', { stil: { background: f } });
+  return h('section', { class: 'karte' }, h('h3', null, 'Zeitstrahl'), h('p', { class: 'leise' }, 'Minuten seit dem Eintreten. Zeig auf einen Balken oder ein Zeichen, dann steht dort, was es war.'),
+    h('div', { class: 'legende' }, eintrag('Aufgabe', farbe('var(--lila)')), eintrag('Weg und Szene', farbe('var(--hell)')), [['gut', 'richtig'], ['falsch', 'falsch'], ['hinweis', 'Hinweis'], ['weiter', 'übersprungen']].filter(([a]) => arten.has(a)).map(([a, t]) => eintrag(t, zeichen(a))), l.pausen.length > 0 && eintrag('Seite verlassen', zeichen('pause'))),
+    l.dauer ? nachBreite(kasten, B => {
+      const links = B < 560 ? 76 : 100, rechts = 16, hoch = 44, unten = spuren.length * hoch + 4, breit = B - links - rechts, x = t => links + breit * Math.min(1, t / l.dauer), schritt = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200].find(n => l.dauer / n * 64 <= breit) || 14400, striche = [];
+      for (let t = 0; t <= l.dauer; t += schritt) striche.push(t);
+      const balken = (p, i) => p.teile.map(t => { const a = x(t.ab), b = Math.max(3, x(t.bis) - a - 2), y = i * hoch + 27, g = s('g', { class: 'fass' }, s('rect', { x: a, y: y - 14, width: b, height: 28, fill: 'transparent' }), s('rect', { class: 'hebt', x: a, y: y - 6, width: b, height: 12, rx: Math.min(4, b / 2), fill: t.aufgabe || t.video ? 'var(--lila)' : 'var(--hell)' }));
+        return mitTipp(g, t.video ? 'Video' : t.aufgabe ? t.aufgabe.name : 'Weg und Szene', `${dauer(t.bis - t.ab)} lang`, t.video ? l.film : t.aufgabe && `${uhr(t.aufgabe.ab.zeit)} bis ${uhr(t.aufgabe.bis.zeit)} Uhr, ${t.aufgabe.stand}`); });
+      // Was sich ueberdecken wuerde, wird zu einem Zeichen mit Anzahl
+      const marken = (p, i) => { const g = []; for (const m of p.marken) { const o = g.findLast(o => o.art === m.art || o.art === 'gut'); if (o && o.art === m.art && m.art !== 'gut' && x(m.e.gesamt) - x(o.liste.at(-1).gesamt) < 17) o.liste.push(m.e); else g.push({ art: m.art, liste: [m.e] }); }
+        return g.sort((a, b) => (a.art === 'gut') - (b.art === 'gut')).map(o => { const n = o.liste.length, m = (x(o.liste[0].gesamt) + x(o.liste.at(-1).gesamt)) / 2, hin = o.art === 'hinweis', y = i * hoch + (hin ? 9 : 27), t = String(n), b = n > 1 ? 9 + t.length * 8 : 0, form = FORMEN[o.art]();
+          return Object.assign(mitTipp(s('g', { class: 'fass marke-im-bild', tabindex: -1, role: 'img', 'aria-label': o.liste.map(satz).join('; '), transform: `translate(${m} ${y})` }, s('rect', { x: -13 - b / 2, y: hin ? -9 : -10, width: 26 + b, height: hin ? 17 : 23, fill: 'transparent' }),
+            s('rect', { class: 'ring', x: -10 - b / 2, y: -10, width: 20 + b, height: 20, rx: o.art === 'gut' ? 10 : 6, fill: 'var(--karte)', stroke: 'transparent', 'stroke-width': 2 }), s('g', { class: 'hebt', transform: `translate(${-b / 2} 0)${hin ? ' scale(.8)' : ''}` }, form), n > 1 && s('text', { class: 'name', x: 11 - b / 2, y: 4.5, 'font-weight': 650 }, t)),
+          n > 1 ? `${n}-mal ${o.art === 'falsch' ? 'falsch' : o.art === 'hinweis' ? 'Hinweis' : 'übersprungen'}` : satz(o.liste[0]), ...(n > 1 ? o.liste.slice(0, 6).map(e => `${genau(e.zeit)}  ${satz(e)}`) : [`um ${genau(o.liste[0].zeit)} Uhr`, o.liste[0].aufgabeZeit !== null && `nach ${dauer(o.liste[0].aufgabeZeit)}`]), n > 6 && `und ${n - 6} weitere`), { ort: m }); }); };
+      const bild = s('svg', { class: 'bild', height: unten + 26, viewBox: `0 0 ${B} ${unten + 26}`, role: 'group', 'aria-label': `Zeitstrahl von Aufruf ${l.seite}, mit den Pfeiltasten von Zeichen zu Zeichen` },
+        striche.map(t => [s('line', { x1: x(t), x2: x(t), y1: 0, y2: unten, stroke: t ? 'var(--gitter)' : 'var(--achse)' }), s('text', { x: x(t), y: unten + 19, 'text-anchor': 'middle' }, dauer(t))]),
+        spuren.map((p, i) => [s('text', { class: 'name' + (p.teile.length ? '' : ' fern'), x: 0, y: i * hoch + 32 }, p.name), balken(p, i)]), spuren.map(marken),
+        l.pausen.map(p => mitTipp(s('g', { class: 'fass', transform: `translate(${x(p.bei.gesamt)} ${unten})` }, s('rect', { x: -12, y: -12, width: 24, height: 24, fill: 'transparent' }), s('rect', { class: 'hebt', x: -8, y: -8, width: 16, height: 16, rx: 5, fill: 'var(--karte)', stroke: 'var(--achse)' }), FORMEN.pause()), 'Seite verlassen', `um ${genau(p.bei.zeit)} Uhr`, p.lang === null ? 'nicht zurückgekommen' : `nach ${dauer(p.lang)} wieder da`)));
+      const alle = [...bild.querySelectorAll('.marke-im-bild')]; alle[0]?.setAttribute('tabindex', 0);
+      bild.addEventListener('keydown', e => { const r = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!r) return; e.preventDefault(); const j = alle.indexOf(document.activeElement), n = alle[Math.max(0, Math.min(alle.length - 1, j + r))]; alle[j]?.setAttribute('tabindex', -1); n?.setAttribute('tabindex', 0); n?.focus({ focusVisible: true }); });
+      return bild;
+    }) : h('p', { class: 'leise' }, 'Hier wurde die Seite nur geöffnet, ohne auf „Eintreten“ zu tippen.'));
+}
+
+// --- Aufgaben und Antworten
+const eingabe = e => GETIPPT.has(e.aufgabe) && e.eingabe ? `„${e.eingabe}“` : e.eingabe || 'ohne Eingabe';
+const satz = e => e.was === 'Versuch' ? eingabe(e) : e.was === 'Hinweis gezeigt' ? `Hinweis: ${e.hinweis}` : e.was;
+function aufgaben(l) {
+  const laengste = Math.max(1, ...l.aufgaben.map(a => a.zeit));
+  return h('section', { class: 'karte' }, h('h3', null, 'Aufgaben und Antworten'), h('p', { class: 'leise' }, 'Wie lange jede Aufgabe gedauert hat, darunter alle Antworten der Reihe nach mit der Zeit seit Beginn der Aufgabe.'),
+    l.aufgaben.length ? h('ol', { class: 'aufgaben' }, l.aufgaben.map(a => {
+      const gruppen = []; for (const e of a.eintraege) { const o = gruppen.at(-1); if (o && satz(o.e) === satz(e) && o.e.was === e.was) { o.n++; o.neu ||= e.neu; } else gruppen.push({ e, n: 1, neu: e.neu }); }
+      return h('li', { class: 'aufgabe' }, h('div', { class: 'titel' }, h('b', null, a.name), h('span', null, ORTE[a.n]), h('span', null, a.stand === 'gelöst' ? a.versuche > 1 ? `gelöst beim ${a.versuche}. Versuch` : 'auf Anhieb gelöst' : a.stand === 'offen' ? 'noch offen' : a.stand)),
+        mitTipp(h('div', { class: 'balken' }, h('i', { class: a.stand === 'gelöst' ? null : 'offen', stil: { '--w': a.zeit / laengste } }), dauer(a.zeit)), `${dauer(a.zeit)} für „${a.name}“`, `${genau(a.ab.zeit)} bis ${genau(a.bis.zeit)} Uhr`, mal(a.versuche, 'Versuch', 'Versuche')),
+        gruppen.length > 0 && h('ol', { class: 'antworten' }, gruppen.map(o => mitTipp(h('li', { class: 'antwort' + (o.e.was === 'Versuch' ? '' : ' hinweis') + (l.teils && o.neu ? ' neu' : '') }, zeichen(o.e.was !== 'Versuch' ? 'hinweis' : o.e.richtig ? 'gut' : 'falsch'), h('span', null, satz(o.e), o.n > 1 && ` × ${o.n}`), h('time', null, dauer(o.e.aufgabeZeit ?? 0))),
+          o.e.was !== 'Versuch' ? 'Hinweis' : o.e.richtig ? 'richtig' : 'falsch', `um ${genau(o.e.zeit)} Uhr`, o.e.seit !== null && `${dauer(o.e.seit)} nach dem Schritt davor`))));
+    })) : h('p', { class: 'leise', stil: { 'margin-top': '10px' } }, 'In diesem Aufruf wurde keine Aufgabe begonnen.'));
+}
+
+// --- Ablauf: alles der Reihe nach, mit Uhrzeit
+function ablauf(l) {
+  const gruppen = []; let zuEnde = false;
+  for (const e of l.es) { if (e.was === 'Ende erreicht') zuEnde = true; const name = zuEnde ? 'Ende und Video' : e.level ? `Level ${e.level} · ${ORTE[e.level]}` : 'Startseite', o = gruppen.at(-1); if (o?.name === name) o.es.push(e); else gruppen.push({ name, es: [e], level: zuEnde ? null : e.level }); }
+  const zeile = e => {
+    const [art, text, klein] = e.was === 'Versuch' ? [e.richtig ? 'gut' : 'falsch', eingabe(e), `${e.richtig ? 'richtig' : 'falsch'}, ${e.versuch}. Versuch, nach ${dauer(e.aufgabeZeit ?? 0)}`] : e.was === 'Schritt' ? ['punkt', e.eingabe] : e.was === 'Hinweis gezeigt' ? ['hinweis', 'Hinweis gezeigt', e.hinweis] : e.was === 'Level übersprungen' ? ['weiter', e.was]
+      : e.was === 'Level gelöst' ? ['gut', `Level gelöst in ${dauer(e.levelZeit ?? 0)}`] : e.was === 'Gestartet' ? ['punkt', 'Auf „Eintreten“ getippt'] : e.was === 'Aufgabe begonnen' ? ['punkt', `Aufgabe: ${e.aufgabe}`] : e.was === 'Seite verlassen' ? ['pause', e.was] : e.was === 'Zurück auf der Seite' ? ['pause', e.was] : e.was === 'Ende erreicht' ? ['gut', `Ende erreicht nach ${dauer(e.gesamt ?? 0)}`] : e.was === 'Video geschlossen' ? ['punkt', e.was, e.eingabe] : e.was === 'Video ganz gesehen' ? ['gut', e.was] : e.was === 'Von vorn' ? ['punkt', 'Auf „Von vorn“ getippt'] : ['punkt', e.was];
+    return h('li', { class: l.teils && e.neu ? 'neu' : null }, h('time', null, genau(e.zeit)), zeichen(art), h('span', null, text, klein && h('small', null, klein)));
+  };
+  return h('section', { class: 'karte mitlauf' }, h('h3', null, 'Ablauf'), h('p', { class: 'leise' }, 'Alles der Reihe nach, mit Uhrzeit.'), h('div', { class: 'ablauf', tabindex: 0, role: 'region', 'aria-label': 'Ablauf' }, gruppen.map(g => h('section', null, h('h4', null, g.name, g.level && l.level[g.level - 1].zeit !== null && h('span', null, dauer(l.level[g.level - 1].zeit))), h('ol', null, g.es.filter(e => e.was !== 'Level begonnen').map(zeile))))));
+}
+
+// --- Tabellen
+function tabellen(blaetter) {
+  const zelle = (w, i) => i === 0 && w ? h('td', null, h('span', { class: 'marke' }, w)) : h('td', { class: w === 'richtig' || w === 'gelöst' ? 'gut' : w === 'falsch' ? 'falsch' : w.length > 34 ? 'lang' : null }, w);
+  return blaetter.flatMap(b => [h('h3', null, b.name), h('div', { class: 'rahmen', tabindex: 0, role: 'region', 'aria-label': b.name }, h('table', null, h('thead', null, h('tr', null, b.kopf.map(k => h('th', { scope: 'col' }, k)))), h('tbody', null, b.zeilen.map(z => h('tr', { class: z[0] ? 'neu' : null }, z.map(zelle))))))]);
+}
+
+// --- Seite zusammensetzen und von selbst frisch halten
+let mitTest = new URLSearchParams(location.search).has('test'), daten = null, stempel = '', offen = false;
+function zeichne() {
+  const gescrollt = $('.ablauf')?.scrollTop ?? 0, vorherLauf = $('.ablauf')?.dataset.lauf, aktiv = document.activeElement?.dataset?.lauf; waechter.disconnect(); tipp.classList.remove('da');
+  if (!laeufe.length) { $('#inhalt').replaceChildren(h('section', { class: 'karte' }, h('h3', null, 'Noch keine Aufrufe'), h('p', { class: 'leise' }, 'Sobald jemand die Seite öffnet, erscheint hier alles von selbst.'), daten.versteckt > 0 && h('p', { class: 'leise' }, `${mal(daten.versteckt, 'Testlauf ist', 'Testläufe sind')} ausgeblendet. Mit „Testläufe zeigen“ siehst du sie.`))); return; }
+  const l = wahl(), wissen = [`${l.art || 'Gerät'} ${l.geraet}`, `${dauer(l.dauer)} auf der Seite`, mal(l.falsch, 'falscher Versuch', 'falsche Versuche'), mal(l.hinweise, 'Hinweis', 'Hinweise'), l.film && `Video ${l.film}`, l.es.some(e => e.schnell) && 'mit Schnellgang'];
+  const tafel = h('details', { class: 'karte', open: offen, ontoggle: e => { offen = e.target.open; if (offen && e.target.children.length < 2) e.target.append(...tabellen(daten.blaetter)); } }, h('summary', null, 'Alles als Tabellen'));
+  $('#inhalt').replaceChildren(insgesamt(laeufe), h('div', { class: 'neben zwei' }, liste(), h('div', { class: 'neben' }, uhrzeiten(), schwer())),
+    h('div', null, h('h2', null, `Aufruf ${l.seite} am ${voll(l.ab)} um ${uhr(l.ab)} Uhr `, l.neu && h('span', { class: 'marke' }, l.teils ? 'NEUES DABEI' : 'NEU')), h('p', { class: 'leise' }, wissen.filter(Boolean).join(' · '))), zeitstrahl(l), h('div', { class: 'neben zwei gleich' }, aufgaben(l), ablauf(l)), tafel);
+  const a = $('.ablauf'); a.dataset.lauf = l.lauf; if (vorherLauf === l.lauf) a.scrollTop = gescrollt; else a.scrollTop = Math.max(0, (a.querySelector('.neu')?.offsetTop ?? 0) - a.offsetTop - 60);
+  if (aktiv) [...document.querySelectorAll('.aufruf')].find(b => b.dataset.lauf === aktiv)?.focus({ preventScroll: true });
+}
+function kopf() {
+  const n = daten.ereignisse.filter(e => e.neu).length, q = mitTest ? '?test=1' : '', seit = daten.gesehen ? ` seit ${tag(daten.gesehen)}, ${uhr(daten.gesehen)} Uhr` : '';
+  document.title = (n ? `(${n}) ` : '') + 'Auswertung'; $('#excel').href = '/auswertung.xlsx' + q; $('#csv').href = '/auswertung.csv' + q; $('#test').setAttribute('aria-pressed', String(mitTest)); $('#test').textContent = mitTest ? 'Testläufe ausblenden' : 'Testläufe zeigen';
+  $('#abmelden').hidden = !daten.online; $('#stand').hidden = !n; $('#stand').className = 'stand'; $('#stand').replaceChildren(`${mal(n, 'neuer Eintrag', 'neue Einträge')}${seit}`, h('button', { type: 'button', onclick: gesehen }, 'Als gesehen markieren'));
+}
+function zeit() { const l = laeufe[0], z = l && Math.max(...laeufe.map(l => l.bis)); $('#zuletzt').textContent = l ? `Zuletzt aktiv: ${tag(z)} um ${uhr(z)} Uhr (${vorher(z)})` : 'Aktualisiert sich von selbst'; }
+async function hole() {
+  const mit = mitTest; let neu;
+  try { const a = await fetch('/auswertung.json' + (mit ? '?test=1' : ''), { cache: 'no-store' }); if (a.status === 401) return location.reload(); if (a.status === 503) { $('#zuletzt').textContent = (await a.json()).fehler; return; } if (!a.ok) throw new Error(a.status); neu = await a.json(); } catch { $('#zuletzt').textContent = 'Keine Verbindung zum Server. Läuft er noch?'; return; }
+  if (mit !== mitTest) return; daten = neu; const st = JSON.stringify([mit, neu.gesehen, neu.versteckt, neu.ereignisse.map(e => [e.lauf, e.nr])]);
+  if (st !== stempel) {
+    stempel = st; const nachLauf = new Map(); for (const e of neu.ereignisse) nachLauf.has(e.lauf) ? nachLauf.get(e.lauf).push(e) : nachLauf.set(e.lauf, [e]);
+    laeufe = [...nachLauf.values()].map(aufruf); kopf(); zeichne();
+  }
+  zeit();
+}
+async function gesehen() { try { await fetch('/gesehen', { method: 'POST', body: new URLSearchParams({ bis: daten.jetzt }) }); } catch { /* steht gleich in der Kopfzeile */ } await hole(); $('#test').focus({ preventScroll: true }); }
+$('#test').onclick = () => { mitTest = !mitTest; history.replaceState(null, '', mitTest ? '?test=1' : location.pathname); hole(); };
+$('#abmelden').onclick = async () => { await fetch('/abmelden', { method: 'POST' }); location.reload(); };
+// Am PC alle 5 Sekunden, im Internet jede Minute: dort zaehlt jedes Nachsehen zur kostenlosen Menge
+function takt() { setTimeout(async () => { if (!document.hidden) await hole(); takt(); }, (daten?.takt ?? 5) * 1000); } takt(); document.addEventListener('visibilitychange', () => { if (!document.hidden) hole(); }); hole();
+</script>
+</body>
+</html>

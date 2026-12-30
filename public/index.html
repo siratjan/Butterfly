@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07051a">
+<meta name="robots" content="noindex, nofollow">
+<title>#Timeless</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23100c2c'/%3E%3Cpath d='M16 16c-3-5-6-6-8-6a6 6 0 0 0 0 12c2 0 5-1 8-6s6-6 8-6a6 6 0 0 1 0 12c-2 0-5-1-8-6z' fill='none' stroke='%238ff6ff' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preload" href="schrift/syne.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="welt" tabindex="0" aria-label="Begehbare 3D-Welt. Leertaste halten, Pfeiltasten zum Umsehen, Eingabe zum Auswählen."></canvas>
+
+<div id="leiste" inert>
+  <svg id="acht" viewBox="-54 -24 108 48" role="img" aria-label="0 von 5 Räumen gelöst">
+    <path class="grund" d="M0 0C8-10 18-19 31-19a19 19 0 0 1 0 38C18 19 8 10 0 0S-18-19-31-19a19 19 0 0 0 0 38C-18 19-8 10 0 0"/>
+    <path class="teil" pathLength="100" d="M0 0C8-10 18-19 31-19a19 19 0 0 1 0 38C18 19 8 10 0 0S-18-19-31-19a19 19 0 0 0 0 38C-18 19-8 10 0 0"/>
+    <path class="teil" pathLength="100" d="M0 0C8-10 18-19 31-19a19 19 0 0 1 0 38C18 19 8 10 0 0S-18-19-31-19a19 19 0 0 0 0 38C-18 19-8 10 0 0"/>
+    <path class="teil" pathLength="100" d="M0 0C8-10 18-19 31-19a19 19 0 0 1 0 38C18 19 8 10 0 0S-18-19-31-19a19 19 0 0 0 0 38C-18 19-8 10 0 0"/>
+    <path class="teil" pathLength="100" d="M0 0C8-10 18-19 31-19a19 19 0 0 1 0 38C18 19 8 10 0 0S-18-19-31-19a19 19 0 0 0 0 38C-18 19-8 10 0 0"/>
+    <path class="teil" pathLength="100" d="M0 0C8-10 18-19 31-19a19 19 0 0 1 0 38C18 19 8 10 0 0S-18-19-31-19a19 19 0 0 0 0 38C-18 19-8 10 0 0"/>
+  </svg>
+  <button class="klein nochmal" type="button">↺ VON VORN</button>
+  <button class="klein" id="ton" type="button" aria-pressed="true">TON AN</button>
+</div>
+
+<p id="satz" role="status" aria-live="polite"></p>
+
+<section id="frage" inert>
+  <span class="marke" hidden>PLATZHALTER-FRAGE</span>
+  <h2></h2>
+  <p class="unter" hidden></p>
+  <form autocomplete="off"><input type="text" aria-label="Deine Antwort" placeholder="Deine Antwort" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="60"><button type="submit">Antworten</button></form>
+  <div class="wahl" hidden></div>
+  <p class="hinweis" role="status" aria-live="polite"></p>
+</section>
+
+<section id="ende" inert><h2></h2><p></p><div class="knoepfe"><button class="film" type="button"></button><button class="nochmal" type="button">Von vorn</button></div></section>
+
+<nav id="abkuerzung" aria-label="Abkürzungen" inert><button class="klein" id="schneller" type="button" aria-pressed="false"></button><button class="klein" id="weiter" type="button"></button></nav>
+
+<section id="film" role="dialog" aria-modal="true" aria-label="Video" inert>
+  <video controls playsinline preload="none" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture tabindex="0"></video>
+  <p class="stand" role="status"></p><p class="quer" aria-hidden="true"></p>
+  <button class="los" type="button" hidden></button><button class="weg" type="button">SCHLIESSEN</button>
+</section>
+
+<div id="start"><button id="eintreten" type="button" disabled>EINTRETEN</button><p>MIT TON</p></div>
+<script type="module" src="js/haupt.js"></script>
+</body>
+</html>
